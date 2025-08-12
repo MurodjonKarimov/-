@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Корзина — NoutBor.uz</title>
+<link rel="stylesheet" href="style.css" />
+<script defer src="cart.js"></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <div class="brand">
+      <a href="index.html" class="logo-link">NoutBor.uz</a>
+    </div>
+    <nav class="main-nav">
+      <a href="index.html#hero" class="nav-link">Главная</a>
+      <a href="index.html#catalog" class="nav-link">Каталог</a>
+      <a href="https://www.instagram.com" target="_blank" rel="noopener" class="nav-link">Инстаграм</a>
+      <a href="https://www.olx.uz" target="_blank" rel="noopener" class="nav-link">OLX</a>
+    </nav>
+    <div class="header-actions">
+      <button id="cartButtonHeader" class="cart-btn" title="Корзина">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <path d="M3 3h2l.4 2M7 13h10l4-8H5.4" stroke="#F4F5F7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="10" cy="20" r="1.6" fill="#F4F5F7"/>
+          <circle cx="18" cy="20" r="1.6" fill="#F4F5F7"/>
+        </svg>
+        <span id="cartCountHeader" class="cart-count">0</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="container cart-page">
+  <h1 class="section-title">Ваша корзина</h1>
+
+  <div id="cartEmpty" class="empty-cart" hidden>Корзина пуста — перейдите в каталог, чтобы добавить товар.</div>
+
+  <div id="cartList" class="cart-list">
+    <!-- сюда JS будет вставлять товары -->
+  </div>
+
+  <aside class="cart-summary" id="cartSummary" hidden>
+    <div class="summary-row" class="cost">
+      <span >Итого:</span>
+      <strong id="cartTotal">0 сум</strong>
+    </div>
+
+    <!-- Добавленный блок с инструкцией -->
+    <div style="margin: 15px 0; padding: 12px; border-radius: 12px; background-color: #3DDAD7; color: white; font-weight: 600;">
+      Оплатите через <a href="https://tirikchilik.uz/author/yourproject" target="_blank" rel="noopener" style="color: white; text-decoration: underline;">
+       Tirikchilik.uz</a><br>
+      Оплатите ТОЧНУЮ СУММУ! При отправке не правильной суммы, заказ не будет обработан. Если возникла ошибка Пишите в Telegram: +998970012551
+    </div>
+
+    <h2 class="section-subtitle">Оформление заказа</h2>
+
+    <form id="orderForm" class="order-form" enctype="multipart/form-data">
+      <label>
+        Имя
+        <input type="text" id="buyerName" name="buyerName" required />
+      </label>
+
+      <label>
+        Телефон
+        <input type="tel" id="buyerPhone" name="buyerPhone" required />
+      </label>
+
+      <label>
+        Адрес
+        <textarea id="buyerAddress" name="buyerAddress" rows="2" required></textarea>
+      </label>
+
+      <div class="order-actions">
+        <button type="submit" class="btn btn-primary">Отправить заказ</button>
+      </div>
+    </form>
+
+    <div id="orderMessage" class="order-message" hidden></div>
+  </aside>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">© <span id="yearFooter"></span> NoutBor.uz</div>
+</footer>
+
+<script>
+  // Товары — подстрой под свой каталог или подгружай из index.html
+  const products = {
+    "1": { name: "Ноутбук A", price: 10000000, image: "https://via.placeholder.com/150?text=Ноутбук+A" },
+    "2": { name: "Ноутбук B", price: 15000000, image: "https://via.placeholder.com/150?text=Ноутбук+B" },
+    "3": { name: "Ноутбук C", price: 12000000, image: "https://via.placeholder.com/150?text=Ноутбук+C" },
+    // Добавь остальные 9 по аналогии, если надо
+  };
+
+  // Загрузка корзины
+  let cart = JSON.parse(localStorage.getItem('cart')) || {};
+
+  // Элементы страницы
+  const cartListEl = document.getElementById('cartList');
+  const cartEmptyEl = document.getElementById('cartEmpty');
+  const cartSummaryEl = document.getElementById('cartSummary');
+  const cartTotalEl = document.getElementById('cartTotal');
+  const donateAmountEl = document.getElementById('donateAmount');
+  const orderForm = document.getElementById('orderForm');
+  const orderMessageEl = document.getElementById('orderMessage');
+
+  // Отрисовка корзины
+  function renderCart() {
+    cartListEl.innerHTML = '';
+    let total = 0;
+    const keys = Object.keys(cart);
+    if (keys.length === 0) {
+      cartEmptyEl.hidden = false;
+      cartSummaryEl.hidden = true;
+      donateAmountEl.textContent = '0 сум';
+      return;
+    }
+    cartEmptyEl.hidden = true;
+    cartSummaryEl.hidden = false;
+
+    keys.forEach(id => {
+      const product = products[id];
+      if (!product) return; // защита если нет товара в каталоге
+      const qty = cart[id];
+      const sum = product.price * qty;
+      total += sum;
+
+      const item = document.createElement('div');
+      item.className = 'cart-item';
+      item.innerHTML = `
+        <img src="${product.image}" alt="${product.name}" class="cart-item-image" />
+        <div class="cart-item-info">
+          <h3 class="cart-item-name">${product.name}</h3>
+          <p class="cart-item-price">${product.price.toLocaleString()} сум</p>
+          <div class="qty-controls">
+            <button class="qty-btn" data-id="${id}" data-action="minus">−</button>
+            <span class="qty">${qty}</span>
+            <button class="qty-btn" data-id="${id}" data-action="plus">+</button>
+            <button class="remove-btn" data-id="${id}" title="Удалить">✕</button>
+          </div>
+        </div>
+      `;
+      cartListEl.appendChild(item);
+    });
+
+    cartTotalEl.textContent = total.toLocaleString() + ' сум';
+    donateAmountEl.textContent = total.toLocaleString() + ' сум';
+  }
+
+  // Сохранить корзину
+  function saveCart() {
+    localStorage.setItem('cart', JSON.stringify(cart));
+  }
+
+  // Обработчик кликов по кнопкам +/− и удалить
+  cartListEl.addEventListener('click', e => {
+    const btn = e.target;
+    const id = btn.dataset.id;
+    if (!id) return;
+    if (btn.classList.contains('qty-btn')) {
+      if (btn.dataset.action === 'plus') {
+        cart[id] = (cart[id] || 0) + 1;
+      } else if (btn.dataset.action === 'minus') {
+        if (cart[id] > 1) cart[id]--;
+        else delete cart[id];
+      }
+    } else if (btn.classList.contains('remove-btn')) {
+      delete cart[id];
+    }
+    saveCart();
+    renderCart();
+  });
+
+  // Отправка формы заказа
+  orderForm.addEventListener('submit', e => {
+    e.preventDefault();
+
+    if (Object.keys(cart).length === 0) {
+      alert('Ваша корзина пуста!');
+      return;
+    }
+
+    const name = orderForm.buyerName.value.trim();
+
+    orderMessageEl.textContent = `Спасибо за заказ, ${name}! Пожалуйста, переведите сумму ${donateAmountEl.textContent} на страницу донатов Tirikchilik.uz.`;
+    orderMessageEl.hidden = false;
+
+    cart = {};
+    saveCart();
+    renderCart();
+    orderForm.reset();
+  });
+
+  // Инициализация страницы
+  renderCart();
+
+  // Обновляем год в футере
+  document.getElementById('yearFooter').textContent = new Date().getFullYear();
+</script>
+
+</body>
+</html>
